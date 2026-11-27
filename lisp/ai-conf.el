@@ -100,11 +100,16 @@ toggle is unreliable, so bind this for a dependable set/clear instead."
               ;; Mirror the terminal's own `C-k' kill onto the Emacs kill
               ;; ring before forwarding it to the program.
               ("C-k" . me/eat-kill-line-to-kill-ring)
-              ;; Forward word-motion to the terminal program (e.g. Claude
-              ;; Code) instead of moving Emacs point, which would snap back
-              ;; to the real terminal cursor on the next keystroke.
+              ;; Forward word-motion and word-deletion to the terminal
+              ;; program (e.g. Claude Code) instead of letting Emacs act on
+              ;; the eat buffer, which edits the terminal display and snaps
+              ;; point back to the real cursor on the next keystroke.
               ("C-<left>" . eat-self-input)
               ("C-<right>" . eat-self-input)
+              ("C-<backspace>" . eat-self-input)
+              ("M-<backspace>" . eat-self-input)
+              ("C-<delete>" . eat-self-input)
+              ("M-<delete>" . eat-self-input)
               ;; In emacs mode the semi-char map is off, so this binding
               ;; only takes effect there -- where C-SPC is a real mark.
               :map eat-mode-map
