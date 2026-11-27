@@ -1,5 +1,5 @@
 ;;; init.el --- Yet another Emacs config (Vertico version)  -*- lexical-binding: t; -*-
-;; Time-stamp: <2026-11-27 10:39:38 gongzhitaao>
+;; Time-stamp: <2026-11-27 11:45:17 gongzhitaao>
 
 ;;; Commentary:
 ;; me/xxx: mostly interactive functions, may be executed with M-x or keys
@@ -523,7 +523,14 @@ all '.<space>' with '.<space><space>'."
 
 ;;; ** Fonts
 
-(defconst me-default-font-height 140 "The default font height.")
+(defconst me-default-font-height 150 "The default font height.")
+
+(defconst me-variable-pitch-font-height (+ me-default-font-height 10)
+  "Font height for variable-pitch (prose) faces.
+Derived from `me-default-font-height' with a bump: Iosevka's
+proportional faces (Aile/Etoile) have a shorter x-height and read small
+at the same nominal size as the monospace default, so prose needs a
+touch more to match the surrounding fixed-pitch code visually.")
 
 (defun me/reset-font-size ()
   "Manually reset all font size."
@@ -540,9 +547,7 @@ all '.<space>' with '.<space><space>'."
                       ;; :family "Iosevka Aile"
                       :family "Iosevka Etoile"
                       :weight 'light
-                      ;; Bumped above the 140 default: Iosevka's proportional
-                      ;; faces have a shorter x-height and read small at 140.
-                      :height 150))
+                      :height me-variable-pitch-font-height))
 
 (when (display-graphic-p)
   (me/reset-font-size))
