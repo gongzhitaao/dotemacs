@@ -34,14 +34,6 @@
   (turn-on-auto-fill)
   (org-num-mode)
 
-  ;; Proportional font for prose; code/tables stay fixed-pitch via the
-  ;; face tweaks below.  Monospace is tiring for paragraphs.
-  (variable-pitch-mode 1)
-
-  ;; A box cursor's width tracks the glyph, which looks erratic in a
-  ;; proportional font; a fixed-width bar stays even.
-  (setq-local cursor-type '(bar . 2))
-
   (defun me--org-show-context-advice (&rest ignore)
     (org-fold-show-context 'default))
   (advice-add 'ispell-highlight-spelling-error :before

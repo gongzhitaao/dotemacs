@@ -1,5 +1,5 @@
 ;;; init.el --- Yet another Emacs config (Vertico version)  -*- lexical-binding: t; -*-
-;; Time-stamp: <2026-11-27 12:57:52 gongzhitaao>
+;; Time-stamp: <2026-11-27 16:28:50 gongzhitaao>
 
 ;;; Commentary:
 ;; me/xxx: mostly interactive functions, may be executed with M-x or keys
@@ -1448,14 +1448,6 @@ FILENAME is the return value from `dired-copy-filename-as-kill'."
 (defun me--init-markdown ()
   "Initialize markdown mode."
   (turn-on-auto-fill)
-
-  ;; Proportional font for prose; code stays fixed-pitch via the face
-  ;; tweaks below.  Monospace is tiring for paragraphs.
-  (variable-pitch-mode 1)
-
-  ;; A box cursor's width tracks the glyph, which looks erratic in a
-  ;; proportional font; a fixed-width bar stays even.
-  (setq-local cursor-type '(bar . 2))
 
   (setq-local ispell-skip-region-alist
               (append '(("`" "`") ("^```" . "^```"))
