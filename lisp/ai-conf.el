@@ -52,6 +52,36 @@ buffer-local."
 
 ;;; * Terminal backend
 
+(defun me/eat-kill-line-to-kill-ring (&optional n)
+  "Kill to end of line in eat, saving the killed text to the kill ring.
+eat's semi-char mode forwards \\`C-k' straight to the terminal program
+\(e.g. Claude Code, possibly on a remote host), so the killed text never
+reaches Emacs.  Copy the on-screen text from the terminal cursor to end
+of line onto the kill ring first, then let the program do its own kill.
+
+Trailing whitespace and a terminal-drawn right border (as in Claude
+Code's input box) are stripped from the saved text."
+  (interactive "p")
+  (when (and eat-terminal (eat-term-live-p eat-terminal))
+    (let* ((beg (eat-term-display-cursor eat-terminal))
+           (text (string-trim-right
+                  (buffer-substring-no-properties
+                   beg (save-excursion (goto-char beg) (line-end-position)))
+                  "[ \t│┃]+")))
+      (unless (string-empty-p text)
+        (kill-new text))))
+  (eat-self-input (or n 1) ?\C-k))
+
+(defun me/eat-toggle-mark ()
+  "Set the mark, or deactivate it when the region is already active.
+In eat's \"emacs\" mode -- what `claude-code-toggle-read-only-mode'
+switches to for scrolling and copying -- the usual \\`C-SPC' \\`C-SPC'
+toggle is unreliable, so bind this for a dependable set/clear instead."
+  (interactive)
+  (if (region-active-p)
+      (progn (deactivate-mark) (message "Mark deactivated"))
+    (set-mark-command nil)))
+
 (use-package eat
   :straight (:type git
                    :host codeberg
@@ -66,7 +96,19 @@ buffer-local."
          (eat-eshell-mode . me--set-agent-buffer-font))
   :bind (:map eat-semi-char-mode-map
               ("C-z" . nil)
-              ("M-w" . kill-ring-save)))
+              ("M-w" . kill-ring-save)
+              ;; Mirror the terminal's own `C-k' kill onto the Emacs kill
+              ;; ring before forwarding it to the program.
+              ("C-k" . me/eat-kill-line-to-kill-ring)
+              ;; Forward word-motion to the terminal program (e.g. Claude
+              ;; Code) instead of moving Emacs point, which would snap back
+              ;; to the real terminal cursor on the next keystroke.
+              ("C-<left>" . eat-self-input)
+              ("C-<right>" . eat-self-input)
+              ;; In emacs mode the semi-char map is off, so this binding
+              ;; only takes effect there -- where C-SPC is a real mark.
+              :map eat-mode-map
+              ("C-SPC" . me/eat-toggle-mark)))
 
 ;;; * Claude Code
 
