@@ -2,6 +2,39 @@
 #+OPTIONS: num:3 H:4 ^:{} pri:t
 #+HTML_HEAD: <link rel="stylesheet" type="text/css" href="https://gongzhitaao.org/orgcss/org.css"/>
 
+* Highlights
+:PROPERTIES:
+:CUSTOM_ID: h1-highlights
+:END:
+
+The package list below is the inventory; these are the custom touches I
+actually enjoy living with.
+
+** A nyan cat tells me the agent is thinking
+
+[[file:docs_src/img/nyan-busy.gif]]
+
+=agent-shell='s busy indicator is a pixel-art nyan cat gliding a rainbow
+across the header line, legs waving every heartbeat (a colored-block cat
+flies instead on terminal frames, which can't show images).  Alongside it
+a live readout -- =Ruminating… (1m 23s · ↓ 4.2k tokens)= -- that freezes
+into a muted =Thinking for 9s · done 20:51= line in the transcript when
+the turn ends.  See =lisp/ai-conf.el=.
+
+** Remote coding agents that survive a restart
+
+Claude sessions on a TRAMP host run inside =tmux=: killing the buffer only
+detaches, and reopening in the same directory re-attaches the still-running
+conversation.  The agent's file edits are stripped down to one TRAMP
+round-trip each (no VC probe, lock file, or backup), and =eat='s terminfo
+is auto-installed on each new host.
+
+** A modeline dot that never reflows
+
+The active-window indicator (=⏺=) is always drawn, but painted in the
+background color when the window is unselected -- visible only where it
+matters, with zero layout shift.
+
 * Package Manager
 :PROPERTIES:
 :CUSTOM_ID: h1-package-manager
