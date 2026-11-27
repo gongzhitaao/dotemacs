@@ -1,5 +1,5 @@
 ;;; init.el --- Yet another Emacs config (Vertico version)  -*- lexical-binding: t; -*-
-;; Time-stamp: <2026-11-13 00:00:00 gongzhitaao>
+;; Time-stamp: <2026-11-27 10:39:38 gongzhitaao>
 
 ;;; Commentary:
 ;; me/xxx: mostly interactive functions, may be executed with M-x or keys
@@ -535,9 +535,14 @@ all '.<space>' with '.<space><space>'."
                       :height me-default-font-height)
 
   (set-face-attribute 'variable-pitch nil
-                      :family "Iosevka Aile" ;; :family "Serif"
+                      ;; Humanist sans for prose.  Alternatives installed
+                      ;; here: "Cantarell", "Lato", "Open Sans", "Noto Serif".
+                      ;; :family "Iosevka Aile"
+                      :family "Iosevka Etoile"
                       :weight 'light
-                      :height me-default-font-height))
+                      ;; Bumped above the 140 default: Iosevka's proportional
+                      ;; faces have a shorter x-height and read small at 140.
+                      :height 150))
 
 (when (display-graphic-p)
   (me/reset-font-size))
@@ -1436,9 +1441,48 @@ FILENAME is the return value from `dired-copy-filename-as-kill'."
 
 (defun me--init-markdown ()
   "Initialize markdown mode."
+  (turn-on-auto-fill)
+
+  ;; Proportional font for prose; code stays fixed-pitch via the face
+  ;; tweaks below.  Monospace is tiring for paragraphs.
+  (variable-pitch-mode 1)
+
+  ;; A box cursor's width tracks the glyph, which looks erratic in a
+  ;; proportional font; a fixed-width bar stays even.
+  (setq-local cursor-type '(bar . 2))
+
   (setq-local ispell-skip-region-alist
               (append '(("`" "`") ("^```" . "^```"))
                       ispell-skip-region-alist)))
+
+;; markdown-mode already gives `markdown-code-face' a fixed-pitch
+;; inheritance, and inline-code/pre/table faces chain off it.  Only the
+;; fence-info, checkbox and math faces need pinning so nothing in a code
+;; context turns proportional under `variable-pitch-mode'.  Mirrors
+;; `me--org-apply-fixed-pitch' in org-conf.el.
+(defconst me--markdown-fixed-pitch-faces
+  '(markdown-code-face markdown-language-keyword-face
+    markdown-language-info-face markdown-gfm-checkbox-face
+    markdown-math-face)
+  "Markdown faces kept fixed-pitch under `variable-pitch-mode'.")
+
+(defun me--markdown-apply-fixed-pitch (&rest _)
+  "Make `me--markdown-fixed-pitch-faces' inherit `fixed-pitch'.
+`fixed-pitch' is appended to each face's existing inheritance so the
+face's own colours survive.  Run on `enable-theme-functions' as well as
+at load, since a theme switch resets inheritance to the face default."
+  (dolist (face me--markdown-fixed-pitch-faces)
+    (when (facep face)
+      (let* ((cur (face-attribute face :inherit nil))
+             (lst (cond ((eq cur 'unspecified) nil)
+                        ((listp cur) cur)
+                        (t (list cur)))))
+        (unless (memq 'fixed-pitch lst)
+          (set-face-attribute face nil
+                              :inherit (append lst '(fixed-pitch))))))))
+
+(with-eval-after-load 'markdown-mode (me--markdown-apply-fixed-pitch))
+(add-hook 'enable-theme-functions #'me--markdown-apply-fixed-pitch)
 
 (defun me--markdown-local-preview-file (orig &rest args)
   "Keep markdown preview output local when the source is on TRAMP.
@@ -1651,7 +1695,11 @@ errors on a face that does not exist yet, which would abort the rest of
 this function.  The guard is `facep' rather than `featurep': existing is
 the actual precondition, and it stays right regardless of which file
 ends up defining the face."
-  (set-face-attribute 'fixed-pitch nil :height 110)
+  ;; Mirror the default mono face so code/tables under
+  ;; `variable-pitch-mode' match the surrounding prose in size.
+  (set-face-attribute 'fixed-pitch nil
+                      :family "Maple Mono NF CN" :weight 'light
+                      :height me-default-font-height)
   (set-face-attribute 'bold nil :weight 'semi-bold)
   (set-face-attribute 'region nil :extend nil)
   (dolist (face '(mode-line mode-line-active mode-line-inactive))

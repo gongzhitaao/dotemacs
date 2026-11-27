@@ -34,6 +34,14 @@
   (turn-on-auto-fill)
   (org-num-mode)
 
+  ;; Proportional font for prose; code/tables stay fixed-pitch via the
+  ;; face tweaks below.  Monospace is tiring for paragraphs.
+  (variable-pitch-mode 1)
+
+  ;; A box cursor's width tracks the glyph, which looks erratic in a
+  ;; proportional font; a fixed-width bar stays even.
+  (setq-local cursor-type '(bar . 2))
+
   (defun me--org-show-context-advice (&rest ignore)
     (org-fold-show-context 'default))
   (advice-add 'ispell-highlight-spelling-error :before
@@ -152,6 +160,45 @@ PRIORITY may be one of the characters ?A, ?B, or ?C."
 (use-package org-modern
   :config
   (global-org-modern-mode))
+
+;;; ** Readable prose: variable-pitch body, fixed-pitch code
+
+;; `variable-pitch-mode' (enabled in `me--init-org') renders prose in a
+;; proportional font.  The faces below are forced back to `fixed-pitch'
+;; so code blocks, tables, drawers and org-modern's pills keep their
+;; monospaced alignment.  This replaces the unmaintained mixed-pitch
+;; package, which did nothing more than curate this list against the
+;; core faces.
+
+(defconst me--org-fixed-pitch-faces
+  '(org-block org-block-begin-line org-block-end-line
+    org-code org-verbatim org-table org-formula
+    org-meta-line org-document-info-keyword org-special-keyword
+    org-drawer org-property-value org-date org-tag org-checkbox
+    ;; org-modern decorations that must stay monospaced to align.
+    org-modern-label org-modern-tag org-modern-done
+    org-modern-date-active org-modern-date-inactive
+    org-modern-time-active org-modern-time-inactive
+    org-modern-block-name org-modern-horizontal-rule)
+  "Org faces kept in a fixed-pitch font under `variable-pitch-mode'.")
+
+(defun me--org-apply-fixed-pitch (&rest _)
+  "Make `me--org-fixed-pitch-faces' inherit `fixed-pitch'.
+`fixed-pitch' is appended to each face's existing inheritance so the
+face's own colours survive.  Run on `enable-theme-functions' as well as
+at load, since a theme switch resets inheritance to the face default."
+  (dolist (face me--org-fixed-pitch-faces)
+    (when (facep face)
+      (let* ((cur (face-attribute face :inherit nil))
+             (lst (cond ((eq cur 'unspecified) nil)
+                        ((listp cur) cur)
+                        (t (list cur)))))
+        (unless (memq 'fixed-pitch lst)
+          (set-face-attribute face nil
+                              :inherit (append lst '(fixed-pitch))))))))
+
+(with-eval-after-load 'org-modern (me--org-apply-fixed-pitch))
+(add-hook 'enable-theme-functions #'me--org-apply-fixed-pitch)
 
 ;;; ** Time related
 
