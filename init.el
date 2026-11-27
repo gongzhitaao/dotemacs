@@ -524,7 +524,7 @@ all '.<space>' with '.<space><space>'."
 
 ;;; ** Fonts
 
-(defconst me-default-font-height 150 "The default font height.")
+(defconst me-default-font-height 160 "The default font height.")
 
 (defconst me-variable-pitch-font-height (+ me-default-font-height 10)
   "Font height for variable-pitch (prose) faces.
