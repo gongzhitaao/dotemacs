@@ -1,5 +1,5 @@
 ;;; init.el --- Yet another Emacs config (Vertico version)  -*- lexical-binding: t; -*-
-;; Time-stamp: <2026-11-27 11:45:17 gongzhitaao>
+;; Time-stamp: <2026-11-27 12:57:24 gongzhitaao>
 
 ;;; Commentary:
 ;; me/xxx: mostly interactive functions, may be executed with M-x or keys
@@ -515,6 +515,7 @@ all '.<space>' with '.<space><space>'."
 
 (delight
  '((abbrev-mode nil t)
+   (buffer-face-mode nil face-remap)
    (auto-fill-function " " t)
    (global-subword-mode nil subword)
    (isearch-mode " " t)
