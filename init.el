@@ -1028,6 +1028,14 @@ Search the PDF document via pdf-info and update anzu's match count."
 
   (add-hook 'bookmark-bmenu-mode-hook #'me--init-bookmark-bmenu))
 
+;;; * Project
+
+(use-package project
+  :custom
+  ;; Treat any directory containing a `.project' file as a project root, so
+  ;; non-VC directories can be remembered via `project-remember-projects-under'.
+  ( project-vc-extra-root-markers '(".project")))
+
 ;;; * Dired
 
 (use-package dired
