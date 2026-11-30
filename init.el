@@ -1,5 +1,5 @@
 ;;; init.el --- Yet another Emacs config (Vertico version)  -*- lexical-binding: t; -*-
-;; Time-stamp: <2026-11-27 16:28:50 gongzhitaao>
+;; Time-stamp: <2026-11-29 00:00:00 gongzhitaao>
 
 ;;; Commentary:
 ;; me/xxx: mostly interactive functions, may be executed with M-x or keys
@@ -202,6 +202,18 @@
 (global-set-key (kbd "C-z") #'delete-other-windows)
 
 (global-set-key (kbd "M-<delete>") #'kill-word)
+
+;; Resize the selected window with the arrow keys; `repeat-mode' keeps
+;; the map active so bare <up>/<down>/<left>/<right> chain after C-x w.
+(defvar-keymap me-window-resize-repeat-map
+  :doc "Resize the selected window; repeatable via `repeat-mode'."
+  :repeat t
+  "<up>"    #'enlarge-window
+  "<down>"  #'shrink-window
+  "<left>"  #'shrink-window-horizontally
+  "<right>" #'enlarge-window-horizontally)
+
+(keymap-set ctl-x-map "w" me-window-resize-repeat-map)
 
 ;;; ** FN keys
 
