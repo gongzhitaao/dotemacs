@@ -184,8 +184,16 @@ come from `bibtex-entry-format' (set to t)."
 
 ;; Use citar instead of helm-bibtex
 
+(defun me/bib-open-file ()
+  "Open my central bibliography file at the end, ready to paste an entry."
+  (interactive)
+  (find-file (car me-bib-files))
+  (goto-char (point-max)))
+
 (use-package citar
-  :bind ("C-c b" . citar-open)
+  :bind (("C-c b" . citar-open)
+         :map citar-map
+         ("B" . me/bib-open-file))
   :custom
   ( citar-bibliography me-bib-files)
   ( citar-library-paths me-bib-pdfs)
