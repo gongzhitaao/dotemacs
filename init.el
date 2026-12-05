@@ -1,5 +1,5 @@
 ;;; init.el --- Yet another Emacs config (Vertico version)  -*- lexical-binding: t; -*-
-;; Time-stamp: <2026-11-29 00:00:00 gongzhitaao>
+;; Time-stamp: <2026-12-05 00:00:00 gongzhitaao>
 
 ;;; Commentary:
 ;; me/xxx: mostly interactive functions, may be executed with M-x or keys
@@ -1677,6 +1677,10 @@ remote host.  Redirect such output to a local temp file instead."
   (setq modus-themes-common-palette-overrides
         (cons '(docstring comment)
               modus-themes-preset-overrides-faint))
+  ;; Constrain the rotate commands to this pair so `modus-themes-rotate-dark'
+  ;; and `-light' pick the plain variants (and not a tinted/colorblind one),
+  ;; both interactively and from `me-sync-theme-to-system' below.
+  (setq modus-themes-to-rotate '(modus-operandi modus-vivendi))
   (load-theme 'modus-operandi :no-confirm))
 
 ;;; ** Face Customizations
@@ -1747,6 +1751,66 @@ ends up defining the face."
 
 ;; The theme above loaded before the hook existed, so seed it once.
 (me--apply-face-tweaks)
+
+;;; ** System dark/light sync
+
+;; Follow the desktop's color-scheme preference, read from the freedesktop
+;; portal over D-Bus.  Portal-based so it works under any desktop and needs
+;; no polling (this is the native-Wayland pgtk build; no X selections).
+;; The portal's color-scheme is 0 = no preference, 1 = prefer dark,
+;; 2 = prefer light.
+
+(require 'dbus)
+
+(defun me--system-color-scheme ()
+  "Return `dark' or `light' from the freedesktop desktop portal.
+Fall back to `light' when the portal is unreachable or states no
+preference (color-scheme 0).  `Read' returns a variant wrapping a
+variant, hence the `caar'."
+  (pcase (ignore-errors
+           (caar (dbus-call-method
+                  :session "org.freedesktop.portal.Desktop"
+                  "/org/freedesktop/portal/desktop"
+                  "org.freedesktop.portal.Settings" "Read"
+                  "org.freedesktop.appearance" "color-scheme")))
+    (1 'dark)
+    (_ 'light)))
+
+(defun me--current-background-mode ()
+  "Return `dark' or `light' for the modus theme now loaded, or nil."
+  (when-let* ((theme (modus-themes-get-current-theme)))
+    (if (memq theme (modus-themes-filter-by-background-mode
+                     modus-themes-items 'dark))
+        'dark 'light)))
+
+(defun me-sync-theme-to-system (&optional scheme)
+  "Load a modus theme whose background mode matches the system SCHEME.
+SCHEME defaults to the current value from `me--system-color-scheme'.
+Only switches when the loaded theme is of the wrong mode, so repeated
+calls -- and the portal signal firing for unrelated settings -- do not
+needlessly churn the theme."
+  (interactive)
+  (let ((scheme (or scheme (me--system-color-scheme))))
+    (unless (eq scheme (me--current-background-mode))
+      (pcase scheme
+        ('dark (modus-themes-rotate-dark))
+        ('light (modus-themes-rotate-light))))))
+
+;; React to the user toggling their system theme while Emacs runs.
+(dbus-register-signal
+ :session "org.freedesktop.portal.Desktop"
+ "/org/freedesktop/portal/desktop"
+ "org.freedesktop.portal.Settings" "SettingChanged"
+ (lambda (namespace key value)
+   (when (and (string= namespace "org.freedesktop.appearance")
+              (string= key "color-scheme"))
+     (me-sync-theme-to-system
+      (pcase (if (consp value) (car value) value)
+        (1 'dark)
+        (_ 'light))))))
+
+;; And match the current preference at startup.
+(me-sync-theme-to-system)
 
 ;;; * Version Control
 
