@@ -1,5 +1,5 @@
 ;;; init.el --- Yet another Emacs config (Vertico version)  -*- lexical-binding: t; -*-
-;; Time-stamp: <2026-12-05 00:00:00 gongzhitaao>
+;; Time-stamp: <2026-12-07 00:00:00 gongzhitaao>
 
 ;;; Commentary:
 ;; me/xxx: mostly interactive functions, may be executed with M-x or keys
@@ -1677,10 +1677,12 @@ remote host.  Redirect such output to a local temp file instead."
   (setq modus-themes-common-palette-overrides
         (cons '(docstring comment)
               modus-themes-preset-overrides-faint))
-  ;; Constrain the rotate commands to this pair so `modus-themes-rotate-dark'
-  ;; and `-light' pick the plain variants (and not a tinted/colorblind one),
-  ;; both interactively and from `me-sync-theme-to-system' below.
-  (setq modus-themes-to-rotate '(modus-operandi modus-vivendi))
+  ;; Leave `modus-themes-to-rotate' at its default (nil = all themes) so the
+  ;; interactive `modus-themes-rotate-dark' / `-light' cycle through every
+  ;; dark / light variant.  `me-sync-theme-to-system' below still lands on the
+  ;; plain variant: it only rotates when crossing modes, so the current theme
+  ;; is never in the filtered list and the rotation falls to element 0 --
+  ;; `modus-vivendi' / `modus-operandi', the first in `modus-themes-items'.
   (load-theme 'modus-operandi :no-confirm))
 
 ;;; ** Face Customizations
