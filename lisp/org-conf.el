@@ -331,7 +331,7 @@ auto-fill.  Also refreshes org-num so its numbers re-read the new state."
 ;; never enable `visual-fill-column-mode' ourselves -- that would fight
 ;; writeroom for the window margins.
 
-(defconst me--org-prose-widths '((narrow . 73) (medium . 86) (wide . 99))
+(defconst me--org-prose-widths '((narrow . 80) (medium . 100) (wide . 120))
   "Prose page widths like Google Docs' narrow/medium/wide.
 Each becomes `writeroom-width', a *visual* width in units of the default
 (monospace) character; writeroom centers that column in the frame and the
