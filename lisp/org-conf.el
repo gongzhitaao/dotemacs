@@ -86,7 +86,7 @@ property here overrides `org-num-face'."
   ( org-export-backends '(ascii beamer html latex md))
   ( org-fold-catch-invisible-edits 'smart)
   ( org-hide-emphasis-markers t)
-  ( org-hide-leading-stars t)
+  ( org-hide-leading-stars nil)
   ( org-hide-macro-markers t)
   ( org-hierarchical-todo-statistics nil)
   ( org-image-actual-width nil)
