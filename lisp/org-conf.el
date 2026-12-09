@@ -91,6 +91,7 @@ property here overrides `org-num-face'."
   ( org-hierarchical-todo-statistics nil)
   ( org-image-actual-width nil)
   ( org-insert-heading-respect-content t)
+  ( org-list-demote-modify-bullet '(("-" . "+") ("+" . "-") ("*" . "+")))
   ( org-log-done 'time)
   ( org-modules '(ol-bbdb ol-bibtex ol-gnus org-clock org-tempo org-habit))
   ( org-num-format-function #'me--org-num-zero-format)
@@ -277,29 +278,45 @@ than compounds with -- each face's theme height."
   (mapc #'face-remap-remove-relative me--org-heading-remap-cookies)
   (setq me--org-heading-remap-cookies nil))
 
+(defconst me--org-prose-list-bullets '((?- . "•") (?+ . "◦") (?* . "•"))
+  "`org-modern-list' bullets used in prose mode.
+`-' (first level) renders as a filled central dot, `+' (second level,
+via `org-list-demote-modify-bullet') as a hollow one.")
+
+(defun me--org-modern-refresh ()
+  "Rebuild org-modern's font-lock keywords from the current settings.
+org-modern reads `org-modern-list' when the mode is enabled, so a toggle
+is needed to pick up a buffer-local change."
+  (when (bound-and-true-p org-modern-mode)
+    (org-modern-mode -1)
+    (org-modern-mode 1)))
+
 (defun me--org-sync-prose-mode (&rest _)
   "Couple prose-mode styling to `variable-pitch-mode' in org buffers.
 Added as `:after' advice on `variable-pitch-mode'; acts only in org
 buffers.  When prose mode turns on it applies the buffer-local serif
-heading remap, a narrow bar cursor, and Google-Docs-like soft wrapping at
-`me--org-prose-width' (auto-fill off, `writeroom-mode' centers the column);
-when it turns off it reverts to the plain faces, a block cursor, the
-default writeroom width, and hard auto-fill.  Also refreshes org-num so its
-numbers re-read the new state."
+heading remap, a narrow bar cursor, dot list bullets, and Google-Docs-like
+soft wrapping at `me--org-prose-width' (auto-fill off, `writeroom-mode'
+centers the column); when it turns off it reverts to the plain faces, a
+block cursor, default bullets, the default writeroom width, and hard
+auto-fill.  Also refreshes org-num so its numbers re-read the new state."
   (when (derived-mode-p 'org-mode)
     (cond
      (buffer-face-mode
       (me--org-serif-headings-on)
+      (setq-local org-modern-list me--org-prose-list-bullets)
       (auto-fill-mode -1)
       (visual-line-mode 1)
       (me--org-prose-width-apply))
      (t
       (me--org-serif-headings-off)
+      (kill-local-variable 'org-modern-list)
       (visual-line-mode -1)
       (auto-fill-mode 1)
       (kill-local-variable 'writeroom-width)
       (me--org-prose-width-refresh)))
     (setq-local cursor-type (if buffer-face-mode '(bar . 2) 'box))
+    (me--org-modern-refresh)
     (when (bound-and-true-p org-num-mode)
       (org-num-mode -1) (org-num-mode 1))))
 
@@ -314,11 +331,14 @@ numbers re-read the new state."
 ;; never enable `visual-fill-column-mode' ourselves -- that would fight
 ;; writeroom for the window margins.
 
-(defconst me--org-prose-widths '((narrow . 80) (medium . 100) (wide . 120))
-  "Prose page widths in columns, like Google Docs' narrow/medium/wide.
-Each becomes `writeroom-width'; writeroom centers the column in the frame,
-so the space beyond it on each side is the margin.  Keep these comfortably
-below the usual frame width to leave that margin.")
+(defconst me--org-prose-widths '((narrow . 73) (medium . 86) (wide . 99))
+  "Prose page widths like Google Docs' narrow/medium/wide.
+Each becomes `writeroom-width', a *visual* width in units of the default
+(monospace) character; writeroom centers that column in the frame and the
+space beyond it on each side is the margin.  The proportional body font
+(Inter) packs more characters into that width, so these aim for roughly
+72 / 90 / 110 *visible* characters, not that many columns.  Fine-tune live
+with `writeroom-decrease-width' / `writeroom-increase-width'.")
 
 (defvar me--org-prose-width 'medium
   "Current prose page-width key; a car of `me--org-prose-widths'.")
