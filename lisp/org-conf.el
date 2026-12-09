@@ -295,28 +295,36 @@ is needed to pick up a buffer-local change."
   "Couple prose-mode styling to `variable-pitch-mode' in org buffers.
 Added as `:after' advice on `variable-pitch-mode'; acts only in org
 buffers.  When prose mode turns on it applies the buffer-local serif
-heading remap, a narrow bar cursor, dot list bullets, and Google-Docs-like
-soft wrapping at `me--org-prose-width' (auto-fill off, `writeroom-mode'
-centers the column); when it turns off it reverts to the plain faces, a
-block cursor, default bullets, the default writeroom width, and hard
-auto-fill.  Also refreshes org-num so its numbers re-read the new state."
+heading remap, a narrow bar cursor, dot list bullets, no over-width
+whitespace highlight, and Google-Docs-like soft wrapping at
+`me--org-prose-width' (auto-fill off, `writeroom-mode' centers the column);
+when it turns off it reverts to the plain faces, a block cursor, default
+bullets, the `lines-tail' whitespace highlight, the default writeroom
+width, and hard auto-fill.  Also refreshes org-num so its numbers re-read
+the new state."
   (when (derived-mode-p 'org-mode)
     (cond
      (buffer-face-mode
       (me--org-serif-headings-on)
       (setq-local org-modern-list me--org-prose-list-bullets)
+      (setq-local whitespace-style
+                  (remq 'lines (remq 'lines-tail
+                                     (default-value 'whitespace-style))))
       (auto-fill-mode -1)
       (visual-line-mode 1)
       (me--org-prose-width-apply))
      (t
       (me--org-serif-headings-off)
       (kill-local-variable 'org-modern-list)
+      (kill-local-variable 'whitespace-style)
       (visual-line-mode -1)
       (auto-fill-mode 1)
       (kill-local-variable 'writeroom-width)
       (me--org-prose-width-refresh)))
     (setq-local cursor-type (if buffer-face-mode '(bar . 2) 'box))
     (me--org-modern-refresh)
+    (when (bound-and-true-p whitespace-mode)
+      (whitespace-mode -1) (whitespace-mode 1))
     (when (bound-and-true-p org-num-mode)
       (org-num-mode -1) (org-num-mode 1))))
 
