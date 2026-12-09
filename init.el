@@ -1,5 +1,5 @@
 ;;; init.el --- Yet another Emacs config (Vertico version)  -*- lexical-binding: t; -*-
-;; Time-stamp: <2026-12-07 00:00:00 gongzhitaao>
+;; Time-stamp: <2026-12-09 12:58:03 gongzhitaao>
 
 ;;; Commentary:
 ;; me/xxx: mostly interactive functions, may be executed with M-x or keys
@@ -548,18 +548,20 @@ touch more to match the surrounding fixed-pitch code visually.")
 (defun me/reset-font-size ()
   "Manually reset all font size."
   (interactive)
-(set-face-attribute 'default nil
+  (set-face-attribute 'default nil
                       ;; :family "Iosevka SS09"
                       :family "Maple Mono NF CN"
                       :weight 'light
                       :height me-default-font-height)
 
   (set-face-attribute 'variable-pitch nil
-                      ;; Humanist sans for prose.  Alternatives installed
-                      ;; here: "Cantarell", "Lato", "Open Sans", "Noto Serif".
-                      ;; :family "Iosevka Aile"
-                      :family "Iosevka Etoile"
-                      :weight 'light
+                      ;; Grotesque sans for prose body -- a free stand-in for
+                      ;; Claude's "Styrene".  Paired with a display serif on
+                      ;; org headlines (see org-conf.el) for the artifact look.
+                      ;; Alternatives installed: "Cantarell", "Lato",
+                      ;; "Open Sans", "Iosevka Etoile", "PT Serif".
+                      :family "Inter"
+                      :weight 'regular
                       :height me-variable-pitch-font-height))
 
 (when (display-graphic-p)

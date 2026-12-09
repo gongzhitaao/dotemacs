@@ -45,13 +45,34 @@
   (add-to-list 'ispell-skip-region-alist '("=" "="))
   (add-to-list 'ispell-skip-region-alist '("^#\\+BEGIN_SRC" . "^#\\+END_SRC")))
 
+(defconst me--org-num-scale 0.85
+  "Size of an `org-num' number relative to its heading.
+The number inherits its level's `org-level-N' serif face (so it tracks
+the heading's font and size) and is scaled by this factor -- just under
+1.0 reads as a subtle prefix rather than competing with the heading.")
+
 (defun me--org-num-zero-format (numbering)
   "Format `org-num' NUMBERING 0-indexed at every level.
 Like `org-num-default-format' but the first heading of each level is
 0 rather than 1.  `max' guards the empty counter a skipped level
-leaves behind, so a stray `***' under a `*' shows 0 rather than -1."
-  (concat (mapconcat (lambda (n) (number-to-string (max 0 (1- n)))) numbering ".")
-          " "))
+leaves behind, so a stray `***' under a `*' shows 0 rather than -1.
+In prose mode (`variable-pitch-mode' on) the number is rendered in the
+heading serif at `me--org-num-scale' of the heading size so it matches;
+otherwise it tracks the plain `org-level-N' face.  A `face' text
+property here overrides `org-num-face'."
+  (let* ((level (min (max (length numbering) 1) 8))
+         (face (intern (format "org-level-%d" level)))
+         (scale (cdr (assq face me--org-serif-heading-faces)))
+         (str (concat (mapconcat (lambda (n) (number-to-string (max 0 (1- n))))
+                                 numbering ".")
+                      " ")))
+    (propertize str 'face
+                (if (and buffer-face-mode scale)
+                    (list :family me--org-serif-heading-family
+                          :height (me--org-serif-heading-height
+                                   (* me--org-num-scale scale))
+                          :inherit face)
+                  (list :inherit face :height me--org-num-scale)))))
 
 (use-package org
   :mode ("\\.org\\'" . org-mode)
@@ -65,6 +86,7 @@ leaves behind, so a stray `***' under a `*' shows 0 rather than -1."
   ( org-export-backends '(ascii beamer html latex md))
   ( org-fold-catch-invisible-edits 'smart)
   ( org-hide-emphasis-markers t)
+  ( org-hide-leading-stars t)
   ( org-hide-macro-markers t)
   ( org-hierarchical-todo-statistics nil)
   ( org-image-actual-width nil)
@@ -72,6 +94,9 @@ leaves behind, so a stray `***' under a `*' shows 0 rather than -1."
   ( org-log-done 'time)
   ( org-modules '(ol-bbdb ol-bibtex ol-gnus org-clock org-tempo org-habit))
   ( org-num-format-function #'me--org-num-zero-format)
+  ;; Numbers are styled per-level inside `me--org-num-zero-format' (its
+  ;; `face' text property overrides this), so leave the global face nil.
+  ( org-num-face nil)
   ( org-preview-latex-image-directory (file-name-as-directory (file-name-concat me-emacs-cache-dir "ltximg/")))
   ( org-special-ctrl-a/e t)
   ( org-src-preserve-indentation t)
@@ -150,6 +175,13 @@ PRIORITY may be one of the characters ?A, ?B, or ?C."
       nil)))
 
 (use-package org-modern
+  :custom
+  ;; No decorative glyph before headings (`org-modern-star' nil).  Leave
+  ;; star hiding to org itself (`org-hide-leading-stars', set on `org'):
+  ;; org-modern's `hide-stars t' makes the fold-handle star invisible too,
+  ;; which breaks visibility cycling.
+  (org-modern-star nil)
+  (org-modern-hide-stars nil)
   :config
   (global-org-modern-mode))
 
@@ -191,6 +223,130 @@ at load, since a theme switch resets inheritance to the face default."
 
 (with-eval-after-load 'org-modern (me--org-apply-fixed-pitch))
 (add-hook 'enable-theme-functions #'me--org-apply-fixed-pitch)
+
+;;; ** Serif display headings (Tiempos-Headline look), coupled to prose mode
+
+;; Claude's artifact view pairs an elegant display serif on titles/headings
+;; with a grotesque sans body.  The body sans comes from the `variable-pitch'
+;; face (Inter; see `me/reset-font-size' in init.el), applied per-buffer by
+;; `variable-pitch-mode'.  To keep the two in sync -- so turning prose mode
+;; off reverts titles to the plain theme faces as well -- the heading serif
+;; is a *buffer-local* face remap toggled alongside `variable-pitch-mode'
+;; (see `me--org-sync-prose-mode'), not a global face override.
+
+(defconst me--org-serif-heading-family "Source Serif 4"
+  "Display serif for org titles/headlines -- a free stand-in for Tiempos.
+Downloaded under ~/.local/share/fonts/claude-serif.  Swap for
+\"Newsreader\" or \"Literata\" (also installed there), or \"Noto Serif
+Display\" / \"PT Serif\" for a different feel.")
+
+(defconst me--org-serif-heading-faces
+  '((org-document-title . 2.4)
+    (org-level-1 . 1.7)
+    (org-level-2 . 1.45)
+    (org-level-3 . 1.25)
+    (org-level-4 . 1.1)
+    (org-level-5 . 1.0)
+    (org-level-6 . 1.0)
+    (org-level-7 . 1.0)
+    (org-level-8 . 1.0))
+  "Alist of (FACE . SCALE) for serif headlines.
+SCALE multiplies `me-variable-pitch-font-height' into an absolute size,
+so the title reads large and headings taper down like a Claude artifact.")
+
+(defun me--org-serif-heading-height (scale)
+  "Absolute face `:height' for a heading SCALE.
+An integer (absolute) height so the buffer-local remap replaces -- rather
+than compounds with -- each face's theme height."
+  (round (* me-variable-pitch-font-height scale)))
+
+(defvar-local me--org-heading-remap-cookies nil
+  "Active `face-remap' cookies for serif headings in this buffer.")
+
+(defun me--org-serif-headings-on ()
+  "Remap org titles/headlines to the display serif in this buffer."
+  (me--org-serif-headings-off)
+  (pcase-dolist (`(,face . ,scale) me--org-serif-heading-faces)
+    (push (face-remap-add-relative
+           face :family me--org-serif-heading-family
+           :height (me--org-serif-heading-height scale))
+          me--org-heading-remap-cookies)))
+
+(defun me--org-serif-headings-off ()
+  "Remove the serif heading remaps in this buffer."
+  (mapc #'face-remap-remove-relative me--org-heading-remap-cookies)
+  (setq me--org-heading-remap-cookies nil))
+
+(defun me--org-sync-prose-mode (&rest _)
+  "Couple prose-mode styling to `variable-pitch-mode' in org buffers.
+Added as `:after' advice on `variable-pitch-mode'; acts only in org
+buffers.  When prose mode turns on it applies the buffer-local serif
+heading remap, a narrow bar cursor, and Google-Docs-like soft wrapping at
+`me--org-prose-width' (auto-fill off, `writeroom-mode' centers the column);
+when it turns off it reverts to the plain faces, a block cursor, the
+default writeroom width, and hard auto-fill.  Also refreshes org-num so its
+numbers re-read the new state."
+  (when (derived-mode-p 'org-mode)
+    (cond
+     (buffer-face-mode
+      (me--org-serif-headings-on)
+      (auto-fill-mode -1)
+      (visual-line-mode 1)
+      (me--org-prose-width-apply))
+     (t
+      (me--org-serif-headings-off)
+      (visual-line-mode -1)
+      (auto-fill-mode 1)
+      (kill-local-variable 'writeroom-width)
+      (me--org-prose-width-refresh)))
+    (setq-local cursor-type (if buffer-face-mode '(bar . 2) 'box))
+    (when (bound-and-true-p org-num-mode)
+      (org-num-mode -1) (org-num-mode 1))))
+
+(advice-add 'variable-pitch-mode :after #'me--org-sync-prose-mode)
+
+;;; ** Prose page width (Google-Docs-like narrow / medium / wide)
+
+;; Centering/margins are handled by `writeroom-mode' (globally on; see
+;; init.el), which is itself built on `visual-fill-column'.  So the prose
+;; width simply sets the buffer-local `writeroom-width'; writeroom centers
+;; that column in the frame and the leftover frame space is the margin.  We
+;; never enable `visual-fill-column-mode' ourselves -- that would fight
+;; writeroom for the window margins.
+
+(defconst me--org-prose-widths '((narrow . 80) (medium . 100) (wide . 120))
+  "Prose page widths in columns, like Google Docs' narrow/medium/wide.
+Each becomes `writeroom-width'; writeroom centers the column in the frame,
+so the space beyond it on each side is the margin.  Keep these comfortably
+below the usual frame width to leave that margin.")
+
+(defvar me--org-prose-width 'medium
+  "Current prose page-width key; a car of `me--org-prose-widths'.")
+
+(defun me--org-prose-width-refresh ()
+  "Re-center the writing area for the current `writeroom-width'.
+`writeroom-adjust-width' with no argument recomputes the width from
+`writeroom-width' and re-adjusts the window -- no full mode toggle."
+  (when (and (bound-and-true-p writeroom-mode)
+             (fboundp 'writeroom-adjust-width))
+    (writeroom-adjust-width nil)))
+
+(defun me--org-prose-width-apply ()
+  "Set `writeroom-width' from `me--org-prose-width' and re-center."
+  (setq-local writeroom-width
+              (alist-get me--org-prose-width me--org-prose-widths))
+  (me--org-prose-width-refresh))
+
+(defun me/org-prose-width (width)
+  "Set the prose page WIDTH (narrow, medium, or wide), like Google Docs.
+Drives `writeroom-width'; most visible in prose mode (`variable-pitch-mode')."
+  (interactive
+   (list (intern (completing-read "Prose width: "
+                                  (mapcar #'car me--org-prose-widths)
+                                  nil t nil nil
+                                  (symbol-name me--org-prose-width)))))
+  (setq me--org-prose-width width)
+  (me--org-prose-width-apply))
 
 ;;; ** Time related
 
