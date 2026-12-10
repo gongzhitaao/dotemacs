@@ -91,7 +91,6 @@ property here overrides `org-num-face'."
   ( org-hierarchical-todo-statistics nil)
   ( org-image-actual-width nil)
   ( org-insert-heading-respect-content t)
-  ( org-list-demote-modify-bullet '(("-" . "+") ("+" . "-") ("*" . "+")))
   ( org-log-done 'time)
   ( org-modules '(ol-bbdb ol-bibtex ol-gnus org-clock org-tempo org-habit))
   ( org-num-format-function #'me--org-num-zero-format)
@@ -183,6 +182,10 @@ PRIORITY may be one of the characters ?A, ?B, or ?C."
   ;; which breaks visibility cycling.
   (org-modern-star nil)
   (org-modern-hide-stars nil)
+  ;; Don't prettify list bullets by default -- raw `-'/`+' outside prose
+  ;; mode.  Prose mode sets a buffer-local `org-modern-list' (central dots;
+  ;; see `me--org-prose-list-bullets') on top of this.
+  (org-modern-list nil)
   :config
   (global-org-modern-mode))
 
@@ -280,8 +283,9 @@ than compounds with -- each face's theme height."
 
 (defconst me--org-prose-list-bullets '((?- . "•") (?+ . "◦") (?* . "•"))
   "`org-modern-list' bullets used in prose mode.
-`-' (first level) renders as a filled central dot, `+' (second level,
-via `org-list-demote-modify-bullet') as a hollow one.")
+`-' renders as a filled central dot and `+' as a hollow one.  org-modern
+styles by bullet character, not nesting depth, so a hollow sub-bullet
+means literally typing `+'.")
 
 (defun me--org-modern-refresh ()
   "Rebuild org-modern's font-lock keywords from the current settings.
